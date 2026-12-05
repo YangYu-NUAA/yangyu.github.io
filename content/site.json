@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "note": "站点级配置。analytics.site_code 是公开的 GoatCounter 站点码，不是密码；请勿在此文件放置 API Token。",
+  "analytics": {
+    "provider": "goatcounter",
+    "enabled": true,
+    "site_code": "yangyu",
+    "production_hostname": "yangyu-nuaa.github.io",
+    "show_public_counter": true
+  }
+}

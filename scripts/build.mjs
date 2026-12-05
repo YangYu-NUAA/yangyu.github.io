@@ -54,6 +54,7 @@ const projects = readJson("content/projects.json");
 const teaching = readJson("content/teaching.json");
 const service = readJson("content/service.json");
 const news = readJson("content/news.json");
+const site = readJson("content/site.json");
 const i18n = { zh: readJson("content/i18n/zh.json"), en: readJson("content/i18n/en.json") };
 
 const OWN_NAME = profile.person.name_en; // 作者列表中加粗的本人姓名
@@ -63,6 +64,20 @@ const PORTRAIT_CANDIDATES = ["portrait.jpg", "portrait.jpeg", "portrait.png", "p
 const portraitDir = join(ROOT, "assets", "portrait");
 const portraitFile =
   PORTRAIT_CANDIDATES.find((f) => existsSync(join(portraitDir, f))) || "portrait-placeholder.svg";
+
+// 统计配置：只接受公开站点码，绝不把 API Token 注入静态页面。
+const analytics = site.analytics || {};
+const analyticsConfig =
+  analytics.enabled === true &&
+  analytics.provider === "goatcounter" &&
+  /^[a-z0-9-]+$/i.test(analytics.site_code || "") &&
+  /^[a-z0-9.-]+$/i.test(analytics.production_hostname || "")
+    ? {
+        endpoint: `https://${analytics.site_code}.goatcounter.com/count`,
+        hostname: analytics.production_hostname,
+        showCounter: analytics.show_public_counter !== false,
+      }
+    : null;
 
 /* ---------- 片段渲染 ---------- */
 
@@ -521,6 +536,7 @@ const buildPage = (lang) => {
     doc_title: t.doc_title,
     meta_description: t.meta_description,
     meta_tags: metaTags,
+    analytics_config: analyticsConfig ? JSON.stringify(analyticsConfig).replace(/</g, "\\u003c") : "null",
     prefix,
     eyebrow: t.eyebrow,
     lang_other_href: t.lang_other_href,
@@ -598,6 +614,8 @@ const enOut = buildPage("en");
 cpSync(join(ROOT, "styles.css"), join(DIST, "styles.css"));
 cpSync(join(ROOT, "main.js"), join(DIST, "main.js"));
 cpSync(join(ROOT, "ascii-ocean.js"), join(DIST, "ascii-ocean.js"));
+cpSync(join(ROOT, "holiday.js"), join(DIST, "holiday.js"));
+cpSync(join(ROOT, "analytics.js"), join(DIST, "analytics.js"));
 cpSync(join(ROOT, "assets"), join(DIST, "assets"), { recursive: true });
 
 console.log("构建完成：");
