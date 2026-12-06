@@ -7,7 +7,6 @@
 
   const canvas = document.getElementById("holidayOcean");
   const button = document.getElementById("sceneToggle");
-  const captionStats = document.getElementById("xmasStats");
   const root = document.documentElement;
   const SCENE_KEY = "aust-homepage:scene";
   const TAU = Math.PI * 2;
@@ -24,10 +23,15 @@
     return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
   };
   const readScene = () => {
+    const params = new URLSearchParams(window.location.search);
+    const preview = params.get("scene");
+    if (preview === "daily" || preview === "xmas") return preview;
     try {
       const saved = localStorage.getItem(SCENE_KEY);
       if (saved === "daily" || saved === "xmas") return saved;
     } catch (_) {}
+    const configured = window.HOMEPAGE_SITE && window.HOMEPAGE_SITE.defaultScene;
+    if (configured === "daily" || configured === "xmas") return configured;
     return inSeason() ? "xmas" : "daily";
   };
 
@@ -212,7 +216,6 @@
       this.flash = 0;
       this.raf = 0;
       this.lastFrame = 0;
-      this.frameCount = 0;
       this.visible = true;
       this.trees = [];
       this.gifts = [];
@@ -470,11 +473,6 @@
       this.drawTreeStars(time, groundY, cameraDistance, focalLength, centerX, treeFont);
       this.drawSnow();
       this.drawSparkles();
-      if (captionStats && ++this.frameCount % 6 === 0 && this.trees.length) {
-        const mainTree = this.trees.reduce((largest, tree) => tree.scale > largest.scale ? tree : largest, this.trees[0]);
-        const degrees = ((mainTree.angle * 180 / Math.PI) % 360 + 360) % 360;
-        captionStats.textContent = `rotation ${degrees.toFixed(2)}° + lights: ${this.lightTotal}`;
-      }
     }
 
     drawStars(time) {

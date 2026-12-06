@@ -79,6 +79,10 @@ const analyticsConfig =
       }
     : null;
 
+const siteConfig = {
+  defaultScene: ["auto", "xmas", "daily"].includes(site.default_scene) ? site.default_scene : "auto",
+};
+
 /* ---------- 片段渲染 ---------- */
 
 const sectionHead = (num, id, title) => `
@@ -537,6 +541,7 @@ const buildPage = (lang) => {
     meta_description: t.meta_description,
     meta_tags: metaTags,
     analytics_config: analyticsConfig ? JSON.stringify(analyticsConfig).replace(/</g, "\\u003c") : "null",
+    site_config: JSON.stringify(siteConfig).replace(/</g, "\\u003c"),
     prefix,
     eyebrow: t.eyebrow,
     lang_other_href: t.lang_other_href,
@@ -615,6 +620,7 @@ cpSync(join(ROOT, "styles.css"), join(DIST, "styles.css"));
 cpSync(join(ROOT, "main.js"), join(DIST, "main.js"));
 cpSync(join(ROOT, "ascii-ocean.js"), join(DIST, "ascii-ocean.js"));
 cpSync(join(ROOT, "holiday.js"), join(DIST, "holiday.js"));
+cpSync(join(ROOT, "music.js"), join(DIST, "music.js"));
 cpSync(join(ROOT, "analytics.js"), join(DIST, "analytics.js"));
 cpSync(join(ROOT, "assets"), join(DIST, "assets"), { recursive: true });
 

@@ -10,14 +10,26 @@
   <link rel="preload" href="{{prefix}}assets/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{{prefix}}assets/fonts/sentient-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{prefix}}styles.css">
+  <script>window.HOMEPAGE_SITE = {{site_config}};</script>
   <script>
-    // 在首屏绘制前恢复场景，避免圣诞主题闪烁；手动选择始终优先于季节默认值。
+    // 首屏前恢复场景：预览参数 > 本机手动选择 > 全站默认配置 > 季节默认。
     (function () {
-      var scene;
-      try { scene = localStorage.getItem('aust-homepage:scene'); } catch (_) { scene = null; }
-      if (scene !== 'daily' && scene !== 'xmas') {
-        var now = new Date();
-        scene = (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6)) ? 'xmas' : 'daily';
+      var scene = null;
+      var params = new URLSearchParams(window.location.search);
+      var preview = params.get('scene');
+      if (preview === 'daily' || preview === 'xmas') {
+        scene = preview;
+      } else {
+        try { scene = localStorage.getItem('aust-homepage:scene'); } catch (_) { scene = null; }
+        if (scene !== 'daily' && scene !== 'xmas') {
+          var configured = window.HOMEPAGE_SITE && window.HOMEPAGE_SITE.defaultScene;
+          if (configured === 'daily' || configured === 'xmas') {
+            scene = configured;
+          } else {
+            var now = new Date();
+            scene = (now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6)) ? 'xmas' : 'daily';
+          }
+        }
       }
       document.documentElement.dataset.scene = scene;
     })();
@@ -34,10 +46,6 @@
     <div class="fish fish-three"><div class="fish-float"><svg viewBox="0 0 160 80" role="presentation"><g class="fish-tail"><path d="M45 40 L13 13 L21 40 L13 67 Z" fill="currentColor"/></g><path d="M42 40 C60 12 112 12 137 40 C112 68 60 68 42 40 Z" fill="currentColor"/><path d="M79 31 C88 15 101 15 106 31" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".55"/><circle cx="117" cy="32" r="3.2" fill="#e3e5e9"/></svg></div></div>
   </div>
   <div class="spotlight" aria-hidden="true"></div>
-  <div class="xmas-caption" aria-hidden="true">
-    <span>ASCII CHRISTMAS</span>
-    <span id="xmasStats">rotation 0.00° + lights: 0</span>
-  </div>
 
   <div class="layout">
     <!-- ============ 左侧固定侧栏 ============ -->
@@ -75,6 +83,9 @@
           {{social_links}}
         </ul>
         <div class="sidebar-tools">
+          <button id="musicToggle" class="music-toggle" type="button" aria-pressed="false" hidden>
+            <span class="music-icon" aria-hidden="true">♫</span><span class="music-label zh-only">音乐</span><span class="music-label en-only">Music</span>
+          </button>
           <span id="siteStats" class="site-stats" title="GoatCounter 聚合浏览统计" hidden>
             <span class="stats-reading"><span id="visitorCount">—</span><span class="stats-unit zh-only">次浏览</span><span class="stats-unit en-only">views</span></span>
             <button id="statsOptOut" class="stats-optout" type="button" hidden>不计我的访问</button>
@@ -94,6 +105,7 @@
 
   <script src="{{prefix}}ascii-ocean.js" defer></script>
   <script src="{{prefix}}holiday.js" defer></script>
+  <script src="{{prefix}}music.js" defer></script>
   <script src="{{prefix}}analytics.js" defer></script>
   <script src="{{prefix}}main.js" defer></script>
 </body>
