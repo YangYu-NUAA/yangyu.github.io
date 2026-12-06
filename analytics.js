@@ -1,9 +1,10 @@
 /* ============================================================
    余洋个人主页 — 轻量浏览统计
+   - 构建时嵌入 GoatCounter 公开计数快照，桌面隐私设置/插件不会让数字消失
+   - 普通访客再尝试运行时刷新；DNT、本机退出统计时不发送跟踪请求
    - GoatCounter 官方 count.js，无 Cookie；只统计页面浏览，不追踪点击事件
-   - 仅在生产域名加载；localhost、file、webdriver、DNT 默认不计数
+   - 仅在生产域名加载；localhost、file、webdriver 不计数
    - 复用官方 skipgc 本机退出标记，支持页面按钮与 #toggle-goatcounter
-   - 先读取公开计数器；站点未注册/未开启计数时不加载跟踪脚本、不显示假数字
    ============================================================ */
 (function () {
   "use strict";
@@ -19,7 +20,7 @@
   const isProduction = hostname === String(config.hostname).toLowerCase();
   const dnt = navigator.doNotTrack === "1" || navigator.doNotTrack === "yes" || navigator.msDoNotTrack === "1";
   const automated = Boolean(navigator.webdriver);
-  if (!isProduction || dnt || automated) return;
+  if (!isProduction || automated) return;
 
   const readOptOut = () => {
     try { return localStorage.getItem("skipgc") === "t"; } catch (_) { return false; }
@@ -34,66 +35,53 @@
     }
   };
   const isChinese = () => root.lang === "zh-CN";
-  stats.title = isChinese() ? "GoatCounter 聚合浏览统计" : "Aggregate pageview statistics by GoatCounter";
+  const isValidCount = (value) => typeof value === "string" && /^[0-9][0-9,.\s]*$/.test(value.trim());
+  const hasInitialCount = isValidCount(config.initialCount);
+  let trackerLoaded = false;
 
-  // 兼容 GoatCounter 官方的本机切换 URL。
-  if (window.location.hash === "#toggle-goatcounter") {
-    writeOptOut(!readOptOut());
-    history.replaceState(null, "", window.location.pathname + window.location.search);
-    window.location.reload();
-    return;
+  function updateTitle(updatedAt) {
+    let suffix = "";
+    if (updatedAt) {
+      const date = new Date(updatedAt);
+      if (!Number.isNaN(date.getTime())) {
+        suffix = isChinese()
+          ? `（更新于 ${date.toLocaleString()}）`
+          : ` (updated ${date.toLocaleString()})`;
+      }
+    }
+    stats.title = (isChinese() ? "GoatCounter 聚合浏览统计" : "Aggregate pageview statistics by GoatCounter") + suffix;
   }
 
-  function showRestoreOnly() {
-    stats.hidden = false;
-    countEl.parentElement.hidden = true;
+  function updateOptOutUI() {
+    if (dnt) {
+      optOut.hidden = true;
+      return;
+    }
+    const optedOut = readOptOut();
     optOut.hidden = false;
-    optOut.textContent = isChinese() ? "恢复统计" : "Resume stats";
-    optOut.title = isChinese() ? "恢复本机浏览统计" : "Resume pageview counting on this browser";
+    optOut.textContent = optedOut
+      ? (isChinese() ? "恢复统计" : "Resume stats")
+      : (isChinese() ? "不计我的访问" : "Exclude me");
+    optOut.title = optedOut
+      ? (isChinese() ? "恢复本机浏览统计" : "Resume pageview counting on this browser")
+      : (isChinese() ? "本机不再计入浏览统计（当前页面已计入）" : "Stop counting this browser (current page already counted)");
     optOut.setAttribute("aria-label", optOut.title);
   }
 
-  if (readOptOut()) {
-    showRestoreOnly();
-    optOut.addEventListener("click", () => {
-      if (writeOptOut(false)) window.location.reload();
-    });
-    return;
-  }
-
-  optOut.addEventListener("click", () => {
-    if (!writeOptOut(true)) return;
-    showRestoreOnly();
-  });
-
-  async function init() {
-    const counterUrl = config.endpoint.replace(/\/count$/, "/counter/TOTAL.json") +
-      "?no_branding=1&rnd=" + Date.now();
-    let data;
-    try {
-      const response = await fetch(counterUrl, {
-        credentials: "omit",
-        cache: "no-store",
-        referrerPolicy: "no-referrer",
-      });
-      if (!response.ok) return;
-      data = await response.json();
-    } catch (_) {
-      return;
-    }
-
-    const value = typeof data.count === "string" ? data.count.trim() : "";
-    if (!/^[0-9][0-9,.\s]*$/.test(value)) return;
-    countEl.textContent = value;
+  function showCount(value, updatedAt) {
+    countEl.textContent = value.trim();
     if (config.showCounter !== false) {
       stats.hidden = false;
-      optOut.hidden = false;
-      optOut.textContent = isChinese() ? "不计我的访问" : "Exclude me";
-      optOut.title = isChinese() ? "本机不再计入浏览统计（当前页面已计入）" : "Stop counting this browser (current page already counted)";
-      optOut.setAttribute("aria-label", optOut.title);
+      stats.dataset.analyticsState = "ready";
+      if (updatedAt) stats.dataset.countUpdatedAt = updatedAt;
+      updateTitle(updatedAt);
+      updateOptOutUI();
     }
+  }
 
-    // 只有公开计数器可读时才加载官方跟踪脚本，避免未注册站点产生无效请求。
+  function loadTracker() {
+    if (trackerLoaded || dnt || readOptOut()) return;
+    trackerLoaded = true;
     window.goatcounter = {
       allow_local: false,
       no_events: true,
@@ -105,10 +93,64 @@
     script.setAttribute("data-goatcounter", config.endpoint);
     script.setAttribute("referrerpolicy", "no-referrer");
     script.onerror = () => {
-      if (config.showCounter === false) stats.hidden = true;
+      stats.dataset.analyticsState = "tracker-blocked";
     };
     document.body.appendChild(script);
   }
 
-  init();
+  // 兼容 GoatCounter 官方的本机切换 URL。
+  if (window.location.hash === "#toggle-goatcounter") {
+    writeOptOut(!readOptOut());
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    window.location.reload();
+    return;
+  }
+
+  optOut.addEventListener("click", () => {
+    const nextOptedOut = !readOptOut();
+    if (!writeOptOut(nextOptedOut)) return;
+    if (!nextOptedOut) {
+      window.location.reload();
+      return;
+    }
+    stats.dataset.tracking = "opted-out";
+    updateOptOutUI();
+  });
+
+  updateTitle(config.countUpdatedAt);
+  stats.dataset.tracking = dnt ? "dnt" : (readOptOut() ? "opted-out" : "enabled");
+
+  // 先显示部署前取得的真实快照。DNT 和本机退出只阻止跟踪，不隐藏聚合计数。
+  if (hasInitialCount) showCount(config.initialCount, config.countUpdatedAt);
+
+  // 尊重 DNT 与 skipgc：不请求第三方公开计数，也不加载官方跟踪脚本。
+  if (dnt || readOptOut()) return;
+
+  // 已有快照即说明站点已注册，可以立即加载计数脚本；运行时刷新失败也不影响显示。
+  if (hasInitialCount) loadTracker();
+
+  async function refreshCount() {
+    const counterUrl = config.endpoint.replace(/\/count$/, "/counter/TOTAL.json") +
+      "?no_branding=1&rnd=" + Date.now();
+    try {
+      const response = await fetch(counterUrl, {
+        credentials: "omit",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (!isValidCount(data.count)) throw new Error("invalid count");
+      showCount(data.count, new Date().toISOString());
+      loadTracker();
+    } catch (_) {
+      if (!hasInitialCount) {
+        stats.dataset.analyticsState = "unavailable";
+      } else {
+        stats.dataset.analyticsState = "snapshot";
+      }
+    }
+  }
+
+  refreshCount();
 })();
