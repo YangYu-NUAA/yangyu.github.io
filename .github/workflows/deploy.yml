@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Refresh GoatCounter public snapshot
+        run: node scripts/fetch-counter.mjs
+
       - name: Build static site
         run: node scripts/build.mjs
 

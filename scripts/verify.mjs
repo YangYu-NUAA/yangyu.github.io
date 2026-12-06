@@ -7,6 +7,8 @@ const en = readFileSync("dist/en/index.html", "utf8");
 const analyticsJs = readFileSync("dist/analytics.js", "utf8");
 const holidayJs = readFileSync("dist/holiday.js", "utf8");
 const musicJs = readFileSync("dist/music.js", "utf8");
+const workflow = readFileSync(".github/workflows/deploy.yml", "utf8");
+const counterSnapshot = JSON.parse(readFileSync("content/analytics-count.json", "utf8"));
 const withoutCoFirstMarks = (html) => html.replace(/<sup class="author-star"[^>]*>\*<\/sup>/g, "");
 
 const checks = [
@@ -46,11 +48,14 @@ const checks = [
   ["圣诞场景资源与切换按钮", zh.includes('id="holidayOcean"') && en.includes('id="holidayOcean"') && zh.includes('id="sceneToggle"') && en.includes('id="sceneToggle"') && zh.includes("holiday.js") && en.includes("holiday.js") && holidayJs.includes("aust-homepage:scene") && holidayJs.includes("homepage:scenechange")],
   ["ASCII圣诞引擎包含点云树与装饰粒子", holidayJs.includes("makeTreeGeometry") && holidayJs.includes("zbuffer") && holidayJs.includes("CUBE_SAMPLES") && holidayJs.includes("spawnMeteor") && holidayJs.includes("burst")],
   ["场景按钮位于顶部且已移除调试读数", zh.indexOf('id="sceneToggle"') < zh.indexOf('class="identity"') && en.indexOf('id="sceneToggle"') < en.indexOf('class="identity"') && !/xmasStats|ASCII CHRISTMAS|rotation .*lights/.test(zh) && !/xmasStats|ASCII CHRISTMAS|rotation .*lights/.test(en) && !holidayJs.includes("captionStats")],
-  ["圣诞音乐按钮与Web Audio合成", zh.includes('id="musicToggle"') && en.includes('id="musicToggle"') && zh.includes("music.js") && en.includes("music.js") && musicJs.includes("AudioContext") && musicJs.includes("Jingle Bells") && musicJs.includes("0.045") && !/\.mp3|\.wav|\.ogg/.test(musicJs)],
+  ["圣诞音乐按钮与Web Audio合成", zh.includes('id="musicToggle"') && en.includes('id="musicToggle"') && zh.includes("music.js") && en.includes("music.js") && musicJs.includes("AudioContext") && musicJs.includes("Jingle Bells") && musicJs.includes("MASTER_GAIN = 0.12") && musicJs.includes("armNextLoop") && !/\.mp3|\.wav|\.ogg/.test(musicJs)],
   ["全站默认场景配置与预览参数", zh.includes('"defaultScene":"auto"') && en.includes('"defaultScene":"auto"') && zh.includes("preview === 'xmas'") && holidayJs.includes("window.HOMEPAGE_SITE") && holidayJs.includes("params.get(\"scene\")")],
   ["统计配置仅含公开站点码", zh.includes('"endpoint":"https://yangyu.goatcounter.com/count"') && en.includes('"endpoint":"https://yangyu.goatcounter.com/count"') && !/api[_-]?token|secret|password/i.test(zh) && !/api[_-]?token|secret|password/i.test(en)],
+  ["统计嵌入真实构建快照", /^\d[\d,.\s]*$/.test(counterSnapshot.count) && typeof counterSnapshot.fetched_at === "string" && zh.includes(`"initialCount":"${counterSnapshot.count}"`) && en.includes(`"initialCount":"${counterSnapshot.count}"`)],
+  ["部署前刷新公开计数快照", workflow.includes("node scripts/fetch-counter.mjs") && workflow.indexOf("fetch-counter.mjs") < workflow.indexOf("node scripts/build.mjs")],
   ["统计脚本按生产域名加载", zh.includes("analytics.js") && en.includes("analytics.js") && analyticsJs.includes("isProduction") && analyticsJs.includes("navigator.webdriver") && analyticsJs.includes("doNotTrack") && analyticsJs.includes("skipgc") && analyticsJs.includes("no_events: true")],
-  ["统计无虚假兜底且不追踪点击", !/busuanzi|>46<|>25</.test(zh) && analyticsJs.includes('countEl.textContent = value') && !analyticsJs.includes("data-goatcounter-click")],
+  ["DNT与本机退出不隐藏聚合计数", analyticsJs.includes("if (dnt || readOptOut()) return") && analyticsJs.includes("if (hasInitialCount) showCount") && analyticsJs.includes("stats.dataset.tracking = dnt")],
+  ["统计无虚假兜底且不追踪点击", !/busuanzi|>46<|>25</.test(zh) && analyticsJs.includes("countEl.textContent = value.trim()") && !analyticsJs.includes("data-goatcounter-click")],
 ];
 
 let fail = 0;

@@ -26,8 +26,10 @@ yu-yang-homepage/
 │   └── photos/               # 学术活动照片（备用）
 ├── scripts/
 │   ├── build.mjs             # 构建脚本：content/ + templates/ → dist/
+│   ├── fetch-counter.mjs     # 部署前读取 GoatCounter 公开计数快照
 │   ├── verify.mjs            # 构建产物核对（内容边界、结构完整性）
 │   ├── test-analytics.mjs    # 统计逻辑无网络单元测试
+│   ├── test-music.mjs        # 音乐启动、音量、循环与暂停单元测试
 │   └── screenshot.mjs        # 本地验收截图工具（需要本机 Chrome）
 ├── ascii-ocean.js            # 动态海流、微粒与鼠标视差背景（自主实现）
 ├── holiday.js                # ASCII 圣诞场景、主题切换与本地记忆（独立实现）
@@ -47,9 +49,11 @@ yu-yang-homepage/
 需要 Node.js（18 及以上）：
 
 ```bash
-node scripts/build.mjs      # 构建，输出到 dist/
-node scripts/verify.mjs     # 可选：核对构建产物（内容边界与结构）
-node scripts/test-analytics.mjs  # 可选：无网络验证统计逻辑
+node scripts/fetch-counter.mjs  # 可选：刷新 GoatCounter 公开计数快照（GitHub Actions 会自动执行）
+node scripts/build.mjs          # 构建，输出到 dist/
+node scripts/verify.mjs         # 可选：核对构建产物（内容边界与结构）
+node scripts/test-analytics.mjs # 可选：无网络验证统计逻辑
+node scripts/test-music.mjs     # 可选：无设备验证音乐启动、音量与暂停
 ```
 
 然后用浏览器直接打开 `dist/index.html`（中文版）或 `dist/en/index.html`（英文版）即可，无需服务器。资源全部使用相对路径，复制到任何目录或子路径都能正常访问。构建采用覆盖写入，不会改动 `content/` 等源文件；如见 `dist/` 内容异常，可手动删除 `dist/` 后重新构建。
@@ -137,11 +141,11 @@ node scripts/test-analytics.mjs  # 可选：无网络验证统计逻辑
 - `?scene=xmas`：本次强制圣诞，不写入本地选择。
 - `?scene=daily`：本次强制日常，不写入本地选择。
 
-圣诞音乐按钮位于侧栏底部，默认关闭；点击后以低音量循环播放《Jingle Bells》。音乐由 Web Audio 实时合成，不请求外部音频文件；切回日常场景或离开标签页时停止/暂停。
+圣诞音乐按钮位于侧栏底部，默认关闭；点击后以低音量循环播放《Jingle Bells》，播放时按钮显示“播放中”。音乐由 Web Audio 实时合成，不请求外部音频文件；主增益已调整为普通笔记本和手机上清楚可闻、但仍低于普通媒体的背景音量。切回日常场景时停止，离开标签页时暂停，恢复标签页后继续；后台暂停不会叠加多轮旋律。
 
 ## 访问统计（GoatCounter）
 
-页面侧栏底部只显示一个不显眼的“浏览数”，不显示统计面板，也不追踪按钮点击。配置在 `content/site.json`：
+页面侧栏底部只显示一个不显眼的“浏览数”，不显示统计面板，也不追踪按钮点击。为了修复“手机能看到、桌面看不到”的问题，计数采用“构建时快照 + 运行时刷新”两级方式：GitHub Actions 部署前先读取 GoatCounter 公开计数并嵌入 `content/analytics-count.json`，页面打开时立即显示这份真实快照；普通访客再尝试运行时刷新。这样桌面端开启 DNT、点击过“不计我的访问”或被插件拦截时，不会再直接把数字隐藏。配置在 `content/site.json`：
 
 - `provider: "goatcounter"`
 - `site_code: "yangyu"`：公开站点码，不是密码，不要填 API Token
@@ -153,14 +157,15 @@ node scripts/test-analytics.mjs  # 可选：无网络验证统计逻辑
 1. 在 [GoatCounter](https://www.goatcounter.com/) 注册个人非商业站点，站点码填写 **`yangyu`**（若已被占用，改 `content/site.json` 的 `site_code` 后重新构建）。
 2. 站点域名填写 `yangyu-nuaa.github.io`。
 3. 在 GoatCounter 站点设置中打开 **Allow adding visitor counts on your website**（默认关闭，否则公开计数接口返回 400）。
-4. 部署本站。计数接口可读后才会加载官方 `count.js`；未注册或未开启计数时，页面不显示 `0` 或假数字，也不会发送无效跟踪请求。
+4. 部署本站。`fetch-counter.mjs` 成功取得公开计数后，构建会把快照嵌入页面并加载官方 `count.js`；未注册、未开启计数或请求失败且没有旧快照时，页面不显示假数字，也不会发送无效跟踪请求。
 
-GoatCounter 的公开计数缓存最长约 4 小时，因此数字不会每次刷新立刻变化。计数是页面浏览量的聚合值，不是精确自然人数；中文显示“次浏览”，英文显示 `views`。
+GoatCounter 的公开计数缓存最长约 4 小时，因此数字不会每次刷新立刻变化。计数是页面浏览量的聚合值，不是精确自然人数；中文显示“次浏览”，英文显示 `views`。页面标题会显示最近一次真实计数时间。
 
 ### 排除本人访问
 
 - 本地 `file://`、`localhost`、无头浏览器和开启 DNT 的浏览器默认不计数。
-- 点击统计旁的“**不计我的访问**”可切换本机退出；按钮会变成“恢复统计”。该开关复用 GoatCounter 官方 `skipgc` 标记。
+- DNT 和本机退出只阻止跟踪请求，不会隐藏构建时嵌入的聚合计数；DNT 下不显示本机退出按钮。
+- 点击统计旁的“**不计我的访问**”可切换本机退出；按钮会变成“恢复统计”，当前数字仍保留。该开关复用 GoatCounter 官方 `skipgc` 标记。
 - 也可访问 `https://yangyu-nuaa.github.io/yangyu.github.io/#toggle-goatcounter` 切换本机统计。
 - 若要在所有设备上更可靠地排除本人，可在 GoatCounter 后台 **Settings → Tracking → Ignore IPs** 添加常用公网 IP；动态 IP/VPN 可能变化。
 
@@ -168,7 +173,7 @@ GoatCounter 的公开计数缓存最长约 4 小时，因此数字不会每次�
 
 ### 隐私说明
 
-本站使用 [GoatCounter](https://www.goatcounter.com/) 的无 Cookie 聚合统计。浏览器会向 `yangyu.goatcounter.com` 请求公开计数，并向 `gc.zgo.at` 加载官方计数脚本；服务商处理页面路径、时间、浏览器/系统等聚合信息，不使用 Cookie 或跨站跟踪，不记录按钮点击。详细政策见 [GoatCounter Privacy Policy](https://www.goatcounter.com/help/privacy)。
+本站使用 [GoatCounter](https://www.goatcounter.com/) 的无 Cookie 聚合统计。GitHub Actions 在部署前请求公开计数快照；普通访客在页面打开时会向 `yangyu.goatcounter.com` 尝试刷新，并向 `gc.zgo.at` 加载官方计数脚本。开启 DNT 或本机退出统计后，浏览器不再请求这两个第三方服务，只显示部署时嵌入的聚合数字。服务商处理页面路径、时间、浏览器/系统等聚合信息，不使用 Cookie 或跨站跟踪，不记录按钮点击。详细政策见 [GoatCounter Privacy Policy](https://www.goatcounter.com/help/privacy)。
 
 ## 部署（GitHub Pages）
 
@@ -204,6 +209,7 @@ GoatCounter 的公开计数缓存最长约 4 小时，因此数字不会每次�
 | 导航目录在各宽度可用（移动端自动换行显示） | 通过 |
 | 关闭 JavaScript 时正文完整可读 | 通过（显现动画由 JS 开启，无 JS 不隐藏内容） |
 | 统计仅在生产域名加载；本地/DNT/无头浏览器不计数 | 通过 |
+| 桌面 DNT、本机退出或插件拦截时仍显示构建快照 | 通过（无网络单元测试） |
 | 统计无虚假兜底、不追踪点击，本机退出可恢复 | 通过（无网络单元测试） |
 | 空字段（Scholar、ORCID、无链接论文）不渲染入口 | 通过 |
 | 头像为本人照片，头肩构图不变形 | 通过 |
@@ -218,7 +224,7 @@ GoatCounter 的公开计数缓存最长约 4 小时，因此数字不会每次�
 | 居民用电论文位于 2025 组末尾、2024 年论文之前 | 通过 |
 | 圣诞/日常顶部按钮、画布切换与刷新记忆 | 通过 |
 | ASCII 点云树旋转、装饰粒子与点击火花 | 通过（双时间帧哈希不同、无运行时异常） |
-| 低音量圣诞音乐开关与场景联动 | 通过 |
+| 低音量圣诞音乐开关、清晰可闻增益与场景联动 | 通过（无设备单元测试 + Chrome 真实点击） |
 | 圣诞主题中英文及 360 / 768 / 1440px 布局 | 通过 |
 
 后续如内容增多，可再拆分「全部论文」页、项目详情页、课程页与公开 CV。

@@ -66,7 +66,24 @@ const portraitFile =
   PORTRAIT_CANDIDATES.find((f) => existsSync(join(portraitDir, f))) || "portrait-placeholder.svg";
 
 // 统计配置：只接受公开站点码，绝不把 API Token 注入静态页面。
+// analytics-count.json 由 scripts/fetch-counter.mjs 在部署前生成；嵌入真实快照后，
+// 即使访客开启 DNT、本机退出统计或使用拦截脚本，页面也仍有计数可显示。
 const analytics = site.analytics || {};
+let counterSnapshot = null;
+if (existsSync(join(ROOT, "content", "analytics-count.json"))) {
+  try {
+    const snapshot = readJson("content/analytics-count.json");
+    const count = typeof snapshot.count === "string" ? snapshot.count.trim() : "";
+    if (/^[0-9][0-9,.\s]*$/.test(count)) {
+      counterSnapshot = {
+        count,
+        fetchedAt: typeof snapshot.fetched_at === "string" ? snapshot.fetched_at : null,
+      };
+    }
+  } catch (_) {
+    // 快照损坏时静默退回运行时请求，不影响站点构建。
+  }
+}
 const analyticsConfig =
   analytics.enabled === true &&
   analytics.provider === "goatcounter" &&
@@ -76,6 +93,8 @@ const analyticsConfig =
         endpoint: `https://${analytics.site_code}.goatcounter.com/count`,
         hostname: analytics.production_hostname,
         showCounter: analytics.show_public_counter !== false,
+        initialCount: counterSnapshot ? counterSnapshot.count : null,
+        countUpdatedAt: counterSnapshot ? counterSnapshot.fetchedAt : null,
       }
     : null;
 
