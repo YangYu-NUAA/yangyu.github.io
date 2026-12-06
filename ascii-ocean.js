@@ -462,8 +462,21 @@
     draw(ts, dt);
   }
 
+  function syncActivity() {
+    const xmas = document.documentElement.dataset.scene === "xmas" || document.body.classList.contains("xmas");
+    if (xmas) {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      lastTs = 0;
+    } else if (!rafId) {
+      lastTs = 0;
+      rafId = requestAnimationFrame(frame);
+    }
+  }
+
   resize();
   window.addEventListener("resize", resize);
+  window.addEventListener("homepage:scenechange", syncActivity);
   window.addEventListener("pointermove", (event) => {
     pointer.x = event.clientX;
     pointer.y = event.clientY;
@@ -475,12 +488,12 @@
       if (rafId) cancelAnimationFrame(rafId);
       rafId = null;
       lastTs = 0;
-    } else if (!rafId) {
-      rafId = requestAnimationFrame(frame);
+    } else {
+      syncActivity();
     }
   });
 
   // 初始化成功后隐藏 CSS 备用鱼群；JS 不可用时备用鱼群仍可显示。
   document.documentElement.classList.add("canvas-fish-active");
-  rafId = requestAnimationFrame(frame);
+  syncActivity();
 })();

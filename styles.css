@@ -30,6 +30,10 @@
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
+.zh-only, .en-only { display: none; }
+html[lang="zh-CN"] .zh-only { display: inline; }
+html[lang="en"] .en-only { display: inline; }
 html { scroll-behavior: smooth; }
 
 body {
@@ -52,10 +56,16 @@ body {
 a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: color 0.2s ease, border-color 0.2s ease; }
 a:hover { color: var(--accent-2); border-bottom-color: currentColor; }
 a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 999px; }
 
 /* ---------- 动态背景层 ---------- */
 .ascii-ocean { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; opacity: 0.78; }
 .ascii-ocean canvas { display: block; width: 100%; height: 100%; }
+.holiday-ocean { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.holiday-ocean canvas { display: block; width: 100%; height: 100%; }
+html[data-scene="xmas"] .ascii-ocean,
+html[data-scene="xmas"] .fish-ocean { display: none; }
+html[data-scene="xmas"] .holiday-ocean { display: block; }
 
 /* 纯 CSS 鱼群：即使外部 JS 未执行，也能在静态页面中游动 */
 .fish-ocean { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
@@ -94,6 +104,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
   padding: clamp(3rem, 9vh, 6rem) 0 clamp(2rem, 5vh, 3.5rem);
 }
 .eyebrow-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.6rem; margin-bottom: 0.9rem; }
+.eyebrow-controls { display: inline-flex; align-items: center; gap: 0.7rem; flex-shrink: 0; }
 .eyebrow { font-size: 0.74rem; letter-spacing: 0.065em; color: var(--ink-faint); line-height: 1.45; }
 .eyebrow::before { content: "● "; color: var(--accent-2); }
 .lang-toggle { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.04em; white-space: nowrap; color: var(--ink-faint); border: none; padding: 0.15rem 0.1rem; }
@@ -130,6 +141,20 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-
 .social a { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; color: var(--ink-soft); border: none; transition: color 0.2s ease, transform 0.2s ease; }
 .social a:hover { color: var(--accent); transform: translateY(-2px); }
 .social svg { display: block; }
+.sidebar-tools { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.8rem; min-height: 1.55rem; }
+.site-stats { display: inline-flex; align-items: center; gap: 0.42rem; color: var(--ink-faint); font-family: var(--mono); font-size: 0.64rem; line-height: 1.3; letter-spacing: 0.01em; white-space: nowrap; }
+.stats-reading { display: inline-flex; align-items: baseline; gap: 0.22rem; }
+#visitorCount { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.stats-optout { border: none; border-bottom: 1px dotted currentColor; background: none; padding: 0; color: var(--ink-faint); font: inherit; font-size: 0.6rem; line-height: 1.3; cursor: pointer; opacity: 0.62; transition: opacity 0.2s ease, color 0.2s ease; }
+.stats-optout:hover, .stats-optout:focus-visible { opacity: 1; color: var(--accent); }
+.scene-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.38rem; min-height: 26px; background: none; border: 1px solid var(--hairline); border-radius: 999px; padding: 0.2rem 0.62rem; color: var(--ink-faint); font-family: var(--mono); font-size: 0.68rem; line-height: 1.3; letter-spacing: 0.02em; cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.scene-toggle:hover { color: var(--accent); border-color: var(--accent); background: rgba(255, 255, 255, 0.35); }
+.scene-icon { font-size: 0.72rem; line-height: 1; }
+html[data-scene="xmas"] .scene-toggle { color: var(--accent); border-color: rgba(242, 200, 121, 0.45); }
+.music-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 0.32rem; min-height: 24px; background: none; border: 1px solid var(--hairline); border-radius: 999px; padding: 0.16rem 0.56rem; color: var(--ink-faint); font-family: var(--mono); font-size: 0.64rem; line-height: 1.3; cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+.music-toggle:hover, .music-toggle.playing { color: var(--accent); border-color: var(--accent); background: rgba(255, 255, 255, 0.28); }
+.music-icon { font-size: 0.78rem; line-height: 1; }
+html[data-scene="xmas"] .music-toggle:hover, html[data-scene="xmas"] .music-toggle.playing { background: rgba(242, 200, 121, 0.07); }
 
 /* ---------- 正文与标题 ---------- */
 .content { padding: clamp(3rem, 9vh, 6rem) 0 2rem; min-width: 0; }
@@ -292,6 +317,8 @@ html.js .reveal.visible { opacity: 1; transform: none; }
   .nav-link { white-space: nowrap; padding: 0.35rem 0.72rem; border: 1px solid var(--hairline); border-radius: 999px; background: rgba(255, 255, 255, 0.72); font-size: 0.76rem; letter-spacing: 0.04em; text-transform: none; }
   .nav-line, .nav-num { display: none; }
   .nav-link.active { color: var(--accent); border-color: rgba(0, 124, 255, 0.4); }
+  html[data-scene="xmas"] .nav-link { background: rgba(16, 42, 67, 0.78); }
+  html[data-scene="xmas"] .nav-link.active { border-color: rgba(242, 200, 121, 0.48); }
   .sidebar-bottom { margin-top: 1.4rem; }
   .content { padding-top: 3rem; min-width: 0; }
   .teaching-stack { gap: 1.6rem; }
@@ -299,6 +326,8 @@ html.js .reveal.visible { opacity: 1; transform: none; }
 }
 
 @media (max-width: 640px) {
+  .eyebrow-row { flex-direction: column; align-items: flex-start; gap: 0.55rem; }
+  .eyebrow-controls { width: 100%; justify-content: space-between; }
   .identity { gap: 0.9rem; }
   .avatar { width: 88px; height: 88px; }
   .name { font-size: 1.9rem; }
@@ -331,6 +360,43 @@ html.js .reveal.visible { opacity: 1; transform: none; }
   .nav { margin-top: 1.2rem; }
   .nav-link { padding: 0.4rem 0; }
 }
+
+/* ---------- 圣诞夜景主题（独立配色与装饰） ---------- */
+html[data-scene="xmas"] body {
+  --bg: #0a1b31;
+  --surface: #102a43;
+  --ink: #edf5fc;
+  --ink-soft: rgba(221, 234, 247, 0.76);
+  --ink-faint: rgba(210, 226, 243, 0.7);
+  --accent: #f2c879;
+  --accent-strong: #f7d99f;
+  --accent-2: #9ed8f0;
+  --accent-3: #ff9b85;
+  --green: #8dd3ae;
+  --hairline: rgba(165, 197, 229, 0.17);
+  --card-shadow: 0 2px 5px rgba(0, 5, 14, 0.34), 0 8px 24px rgba(0, 5, 14, 0.24);
+  --card-shadow-hover: 0 4px 10px rgba(0, 5, 14, 0.42), 0 18px 42px rgba(0, 5, 14, 0.34);
+  --accent-soft: rgba(242, 200, 121, 0.1);
+  background: linear-gradient(180deg, #08172b 0%, #0d2440 56%, #143455 100%);
+}
+html[data-scene="xmas"] ::selection { background: rgba(242, 200, 121, 0.26); }
+html[data-scene="xmas"] .sidebar,
+html[data-scene="xmas"] .content { text-shadow: 0 1px 12px rgba(2, 8, 18, 0.42); }
+html[data-scene="xmas"] .spotlight { background: radial-gradient(580px circle at var(--mx, 50%) var(--my, 30%), rgba(242, 200, 121, 0.075), rgba(158, 216, 240, 0.035) 44%, transparent 70%); }
+html[data-scene="xmas"] .avatar { border-color: rgba(242, 200, 121, 0.48); box-shadow: 0 7px 24px rgba(0, 5, 14, 0.52); }
+html[data-scene="xmas"] .chips li,
+html[data-scene="xmas"] .research-card,
+html[data-scene="xmas"] .proj-card,
+html[data-scene="xmas"] .contact-panel { background: rgba(16, 42, 67, 0.84); }
+html[data-scene="xmas"] .recognition-mark { background: rgba(16, 42, 67, 0.9); }
+html[data-scene="xmas"] .recognition-logo { background: rgba(245, 249, 252, 0.94); }
+html[data-scene="xmas"] .nav-link.active { border-color: rgba(242, 200, 121, 0.45); }
+html[data-scene="xmas"] .research-card:hover,
+html[data-scene="xmas"] .proj-card:hover,
+html[data-scene="xmas"] .chips li:hover { border-color: rgba(242, 200, 121, 0.48); }
+html[data-scene="xmas"] .proj-role { background: rgba(141, 211, 174, 0.1); }
+html[data-scene="xmas"] .scene-toggle:hover { background: rgba(242, 200, 121, 0.06); }
+html[data-scene="xmas"] .author-star { color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

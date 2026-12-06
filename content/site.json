@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0",
+  "note": "站点级配置。analytics.site_code 是公开的 GoatCounter 站点码，不是密码；请勿在此文件放置 API Token。default_scene 可设 auto（按季节）、xmas（默认圣诞）或 daily（默认日常）。",
+  "default_scene": "auto",
+  "analytics": {
+    "provider": "goatcounter",
+    "enabled": true,
+    "site_code": "yangyu",
+    "production_hostname": "yangyu-nuaa.github.io",
+    "show_public_counter": true
+  }
+}

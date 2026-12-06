@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 
 const zh = readFileSync("dist/index.html", "utf8");
 const en = readFileSync("dist/en/index.html", "utf8");
+const analyticsJs = readFileSync("dist/analytics.js", "utf8");
+const holidayJs = readFileSync("dist/holiday.js", "utf8");
+const musicJs = readFileSync("dist/music.js", "utf8");
 const withoutCoFirstMarks = (html) => html.replace(/<sup class="author-star"[^>]*>\*<\/sup>/g, "");
 
 const checks = [
@@ -26,7 +29,7 @@ const checks = [
   ["居民用电论文仅一条且位于2025组末尾", (zh.match(/Probabilistic Forecasting of Residential Electricity Consumption/g) || []).length === 1 && zh.indexOf("Probabilistic Forecasting of Residential Electricity Consumption") > zh.indexOf("LLM-Based Automatic Construction Method") && zh.indexOf("Probabilistic Forecasting of Residential Electricity Consumption") < zh.indexOf("Robformer: A robust decomposition transformer")],
   ["本地字体已引用", zh.includes("assets/fonts/sentient-700.woff2") && en.includes("../assets/fonts/sentient-700.woff2")],
   ["四个研究方向标题完整", ["时间序列分析与预测", "时序基础模型与多模态学习", "时序多智能体与协同分析", "人工智能辅助药物设计"].every((name) => zh.includes(`<h3>${name}</h3>`)) && ["Time Series Analysis and Forecasting", "Time Series Foundation Models and Multimodal Learning", "Multi-Agent Systems for Time Series Analysis", "AI-Assisted Drug Discovery"].every((name) => en.includes(`<h3>${name}</h3>`))],
-  ["无外部字体或统计脚本", !/fontshare|jsdelivr|googleapis|busuanzi/.test(zh) && !/fontshare|jsdelivr|googleapis|busuanzi/.test(en)],
+  ["无外部字体 CDN 或旧统计脚本", !/fontshare|jsdelivr|googleapis|busuanzi/.test(zh) && !/fontshare|jsdelivr|googleapis|busuanzi/.test(en)],
   ["特聘副教授中英文一致", zh.includes("特聘副教授 · 硕士生导师") && en.includes("Specially Appointed Associate Professor")],
   ["时序多智能体在研究方向中前移", zh.indexOf('<h3>时间序列分析与预测</h3>') < zh.indexOf('<h3>时序多智能体与协同分析</h3>') && zh.indexOf('<h3>时序多智能体与协同分析</h3>') < zh.indexOf('<h3>时序基础模型与多模态学习</h3>')],
   ["两段算法实习及准确单位名", zh.includes("中国太平洋保险（集团）股份有限公司") && zh.includes("英特尔智能边缘计算联合研究院（南京英麒智能科技有限公司）") && en.includes("Intel Intelligent Edge Computing Joint Research Institute (Nanjing Yingqi Intelligent Technology Co., Ltd.)")],
@@ -40,6 +43,14 @@ const checks = [
   ["英文办公室地址不直接夹带中文", !en.includes("计算机科学与工程学院B501") && !en.includes("安徽省淮南市")],
   ["招生表述强调前沿研究与工程实现", zh.includes("对前沿 AI 研究及工程实现感兴趣") && zh.includes("动手实现前沿理论或技术")],
   ["科研合作使用能源预测", zh.includes("水资源管理、能源预测、工业设备故障知识图谱") && !zh.includes("居民用电与能源预测")],
+  ["圣诞场景资源与切换按钮", zh.includes('id="holidayOcean"') && en.includes('id="holidayOcean"') && zh.includes('id="sceneToggle"') && en.includes('id="sceneToggle"') && zh.includes("holiday.js") && en.includes("holiday.js") && holidayJs.includes("aust-homepage:scene") && holidayJs.includes("homepage:scenechange")],
+  ["ASCII圣诞引擎包含点云树与装饰粒子", holidayJs.includes("makeTreeGeometry") && holidayJs.includes("zbuffer") && holidayJs.includes("CUBE_SAMPLES") && holidayJs.includes("spawnMeteor") && holidayJs.includes("burst")],
+  ["场景按钮位于顶部且已移除调试读数", zh.indexOf('id="sceneToggle"') < zh.indexOf('class="identity"') && en.indexOf('id="sceneToggle"') < en.indexOf('class="identity"') && !/xmasStats|ASCII CHRISTMAS|rotation .*lights/.test(zh) && !/xmasStats|ASCII CHRISTMAS|rotation .*lights/.test(en) && !holidayJs.includes("captionStats")],
+  ["圣诞音乐按钮与Web Audio合成", zh.includes('id="musicToggle"') && en.includes('id="musicToggle"') && zh.includes("music.js") && en.includes("music.js") && musicJs.includes("AudioContext") && musicJs.includes("Jingle Bells") && musicJs.includes("0.045") && !/\.mp3|\.wav|\.ogg/.test(musicJs)],
+  ["全站默认场景配置与预览参数", zh.includes('"defaultScene":"auto"') && en.includes('"defaultScene":"auto"') && zh.includes("preview === 'xmas'") && holidayJs.includes("window.HOMEPAGE_SITE") && holidayJs.includes("params.get(\"scene\")")],
+  ["统计配置仅含公开站点码", zh.includes('"endpoint":"https://yangyu.goatcounter.com/count"') && en.includes('"endpoint":"https://yangyu.goatcounter.com/count"') && !/api[_-]?token|secret|password/i.test(zh) && !/api[_-]?token|secret|password/i.test(en)],
+  ["统计脚本按生产域名加载", zh.includes("analytics.js") && en.includes("analytics.js") && analyticsJs.includes("isProduction") && analyticsJs.includes("navigator.webdriver") && analyticsJs.includes("doNotTrack") && analyticsJs.includes("skipgc") && analyticsJs.includes("no_events: true")],
+  ["统计无虚假兜底且不追踪点击", !/busuanzi|>46<|>25</.test(zh) && analyticsJs.includes('countEl.textContent = value') && !analyticsJs.includes("data-goatcounter-click")],
 ];
 
 let fail = 0;
